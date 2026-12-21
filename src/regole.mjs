@@ -133,3 +133,22 @@ export function differenze(desiderati, esistenti, adesso) {
   }
   return { crea, aggiorna, cancella };
 }
+
+/** Solo conteggi e nomi degli stati: niente nomi, date o id (i log sono pubblici). */
+export function diagnosi(stato, adesso) {
+  const ora = oraLocale(adesso);
+  const parts = stato.partecipazioni ?? [];
+  const conData = parts.filter((p) => p.appuntamento);
+  const conta = (arr, f) => arr.reduce((m, x) => ((m[f(x)] = (m[f(x)] ?? 0) + 1), m), {});
+  return {
+    chiavi: Object.keys(stato ?? {}),
+    persone: (stato.persone ?? []).length,
+    partecipazioni: parts.length,
+    conAppuntamento: conData.length,
+    futuri: conData.filter((p) => String(p.appuntamento) >= ora.slice(0, 16)).length,
+    chiuse: conData.filter((p) => p.chiusa).length,
+    statiConAppuntamento: conta(conData, (p) => `${p.attivita}/${p.stato}`),
+    formatiData: conta(conData, (p) => String(p.appuntamento).replace(/\d/g, '9')),
+    eventiDesiderati: eventiDesiderati(stato, adesso).length,
+  };
+}

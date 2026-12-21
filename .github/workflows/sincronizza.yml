@@ -3,7 +3,12 @@ name: Sincronizza calendario
 on:
   schedule:
     - cron: '*/15 * * * *'
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      diagnosi:
+        description: 'Stampa solo conteggi di controllo (nessun dato personale)'
+        type: boolean
+        default: false
 
 concurrency:
   group: sincronizza
@@ -30,3 +35,4 @@ jobs:
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           GOOGLE_CALENDAR_ID: ${{ secrets.GOOGLE_CALENDAR_ID }}
+          DIAGNOSI: ${{ inputs.diagnosi && '1' || '0' }}

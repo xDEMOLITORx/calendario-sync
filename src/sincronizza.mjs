@@ -1,6 +1,6 @@
 // Un giro completo: legge i dati dell'app Herbalife (solo lettura) e allinea il calendario.
 import { createClient } from '@supabase/supabase-js';
-import { differenze, eventiDesiderati, GIORNI_INDIETRO } from './regole.mjs';
+import { diagnosi, differenze, eventiDesiderati, GIORNI_INDIETRO } from './regole.mjs';
 import { applica, eventiDelServizio, tokenAccesso } from './google.mjs';
 
 const OBBLIGATORIE = [
@@ -21,6 +21,7 @@ export function leggiConfig(env) {
     refreshToken: env.GOOGLE_REFRESH_TOKEN,
     calendario: env.GOOGLE_CALENDAR_ID || 'primary',
     prova: env.PROVA === '1',
+    diagnosi: env.DIAGNOSI === '1',
   };
 }
 
@@ -32,9 +33,10 @@ export async function leggiStatoHerbalife(cfg) {
   const { data: acc, error: errAcc } = await sb.auth.signInWithPassword({ email: cfg.email, password: cfg.password });
   if (errAcc) throw new Error(`Accesso Herbalife: ${errAcc.message}`);
   try {
-    const { data, error } = await sb.from('agenda').select('dati').eq('user_id', acc.user.id).maybeSingle();
+    const { data, error } = await sb.from('agenda').select('dati, rev, aggiornato').eq('user_id', acc.user.id).maybeSingle();
     if (error) throw new Error(`Lettura Herbalife: ${error.message}`);
     if (!data) throw new Error('Lettura Herbalife: nessun dato per questo account');
+    if (cfg.diagnosi) console.log('Diagnosi riga', JSON.stringify({ rev: data.rev, aggiornato: data.aggiornato }));
     return data.dati;
   } finally {
     // 'local': chiude solo questa sessione, l'app resta collegata sugli altri dispositivi.
@@ -45,6 +47,7 @@ export async function leggiStatoHerbalife(cfg) {
 export async function sincronizza(env, adesso = new Date()) {
   const cfg = leggiConfig(env);
   const stato = await leggiStatoHerbalife(cfg);
+  if (cfg.diagnosi) console.log('Diagnosi dati', JSON.stringify(diagnosi(stato, adesso)));
   const desiderati = eventiDesiderati(stato, adesso);
   const token = await tokenAccesso(cfg);
   const da = new Date(adesso.getTime() - (GIORNI_INDIETRO + 1) * 86400000).toISOString();
