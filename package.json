@@ -4,13 +4,14 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Copia gli appuntamenti dell'app Herbalife (Agenda Benessere) su Google Calendar ogni 15 minuti, in sola lettura.",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "prova": "node --env-file=.env scripts/prova.mjs"
   },
   "dependencies": {
-    "@netlify/functions": "^7.1.1",
     "@supabase/supabase-js": "^2.121.0"
   }
 }

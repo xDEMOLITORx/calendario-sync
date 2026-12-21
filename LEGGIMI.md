@@ -27,10 +27,11 @@ Copia gli appuntamenti dell'app Herbalife (Agenda Benessere) sul tuo Google Cale
    - entra con il tuo account Google. Se compare "Google non ha verificato questa app", clicca **Avanzate → Vai a Calendario**: l'app è tua, quindi va bene;
    - clicca **Exchange authorization code for tokens** e copia il **Refresh token**.
 
-### 2. Netlify
+### 2. GitHub (dove gira il servizio)
 
-1. Su <https://app.netlify.com> vai in **Add new project → Import an existing project → GitHub** e scegli `calendario-sync`. Lascia le impostazioni che propone, che vengono da `netlify.toml`.
-2. In **Project configuration → Environment variables** aggiungi queste variabili:
+Il servizio gira con **GitHub Actions**, ogni 15 minuti, senza Netlify. GitHub può ritardare un giro di qualche minuto quando è molto carico.
+
+1. Nel repository vai in **Settings → Secrets and variables → Actions → New repository secret** e crea questi segreti:
 
 | Nome | Valore |
 | --- | --- |
@@ -42,9 +43,13 @@ Copia gli appuntamenti dell'app Herbalife (Agenda Benessere) sul tuo Google Cale
 | `GOOGLE_CLIENT_SECRET` | dal punto 1.4 |
 | `GOOGLE_REFRESH_TOKEN` | dal punto 1.5 |
 
-3. Vai in **Deploys → Trigger deploy**. Da quel momento la funzione `sincronizza` gira da sola ogni 15 minuti. Per vedere com'è andata ogni giro: **Logs → Functions → sincronizza**.
+2. Vai in **Actions → Sincronizza calendario → Run workflow** per lanciare il primo giro a mano. Da quel momento parte da solo.
 
-Le password stanno solo nelle variabili di Netlify, mai nel codice né su GitHub.
+I segreti restano cifrati su GitHub e non compaiono mai nel codice o nei log.
+
+### Pagina privacy (serve a Google per pubblicare l'app)
+
+È nella cartella `docs/` e viene pubblicata con GitHub Pages: **Settings → Pages → Deploy from a branch → main → /docs**.
 
 ## Per chi sviluppa
 
@@ -59,6 +64,6 @@ SCRIVI=1 npm run prova   # applica davvero
 - `src/regole.mjs` contiene le regole: quali appuntamenti diventano eventi e cosa creare, aggiornare o cancellare.
 - `src/google.mjs` contiene le chiamate all'API di Google Calendar.
 - `src/sincronizza.mjs` fa un giro completo.
-- `netlify/functions/sincronizza.mjs` è la funzione programmata, ogni 15 minuti.
+- `.github/workflows/sincronizza.yml` lancia `scripts/esegui.mjs` ogni 15 minuti.
 
 Gli stati che valgono come "appuntamento fissato" sono copiati da `src/domain/attivita.ts` dell'app. Se nell'app aggiungi uno stato nuovo, aggiorna `STATI_CON_APPUNTAMENTO`.
