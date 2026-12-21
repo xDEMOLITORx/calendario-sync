@@ -4,6 +4,7 @@ Copia gli appuntamenti dell'app Herbalife (Agenda Benessere) sul tuo Google Cale
 
 - **Sola lettura sull'app.** Entra con il tuo account, legge i dati e poi esce. Non scrive niente nell'app e non cambia né il codice né le impostazioni di Supabase.
 - **Eventi:** il titolo è del tipo `🟠 Valutazione · Marco`. Dentro trovi nome, cognome e telefono. Durano 1 ora, sono arancioni e hanno il promemoria 15 minuti prima.
+- **Prossimi passi** (follow-up, ricontatti, conferme): diventano `🟠 Da fare: Follow-up · Marco`. Se nell'app hanno l'orario, sono eventi di 30 minuti con promemoria 15 minuti prima. Senza orario, sono eventi di tutto il giorno che non occupano tempo e compaiono nel riepilogo delle 8:00.
 - **Se sposti un appuntamento** nell'app, l'evento si sposta. **Se lo annulli**, o la persona torna a "invitato", l'evento sparisce. Gli appuntamenti già passati restano sul calendario come storico.
 - Il servizio tocca **solo gli eventi che ha creato lui**, perché sono marcati in modo nascosto. I tuoi eventi non vengono mai modificati.
 - Per cambiare un appuntamento copiato, cambialo nell'app. Se lo modifichi sul calendario, al giro successivo viene riportato com'è nell'app.

@@ -4,6 +4,8 @@
 export const FUSO = 'Europe/Rome';
 export const DURATA_MINUTI = 60;
 export const PROMEMORIA_MINUTI = 15;
+/** Un prossimo passo con orario (follow-up, ricontatto) occupa 30 minuti. */
+export const DURATA_PASSO_MINUTI = 30;
 /** Colore "arancione" di Google Calendar, scelto per Herbalife. */
 export const COLORE = '6';
 /** Gli appuntamenti più vecchi di così non vengono più toccati, così lo storico resta. */
@@ -80,17 +82,55 @@ export function eventiDesiderati(stato, adesso) {
       end: aggiungiMinuti(inizio, DURATA_MINUTI),
     });
   }
+  // Prossimi passi (follow-up, ricontatti, conferme): l'app salva solo il giorno, quindi eventi di tutto il giorno.
+  const oggi = oraLocale(adesso).slice(0, 10);
+  const daGiorno = aggiungiMinuti(`${oggi}T00:00`, -GIORNI_INDIETRO * 24 * 60).slice(0, 10);
+  for (const part of stato.partecipazioni ?? []) {
+    const passo = part.prossimoPasso;
+    if (part.chiusa || !passo?.data || !/^\d{4}-\d{2}-\d{2}$/.test(passo.data)) continue;
+    if (passo.data < daGiorno) continue;
+    const persona = persone.get(part.personaId);
+    const nome = (persona?.nome ?? '').trim() || 'Cliente';
+    const completo = [persona?.nome, persona?.cognome].map((s) => (s ?? '').trim()).filter(Boolean).join(' ') || nome;
+    const tipo = NOMI[part.attivita] ?? part.attivita;
+    const testo = (passo.testo ?? '').trim() || 'Prossimo passo';
+    const righe = [`${testo} – ${tipo} con ${completo}`];
+    if (persona?.telefono) righe.push(`Telefono: +${persona.telefono}`);
+    righe.push('', 'Prossimo passo copiato dall\'app Herbalife: per modificarlo cambialo nell\'app.');
+    const base = { chiave: `passo:${part.id}`, summary: `🟠 Da fare: ${testo} · ${nome}`, description: righe.join('\n') };
+    if (/^\d{2}:\d{2}$/.test(passo.ora ?? '')) {
+      // Con l'orario (campo "ora" facoltativo dell'app): evento normale con promemoria 15 minuti prima.
+      const inizio = normalizza(`${passo.data}T${passo.ora}`);
+      eventi.push({ ...base, start: inizio, end: aggiungiMinuti(inizio, DURATA_PASSO_MINUTI) });
+    } else {
+      eventi.push({ ...base, start: passo.data, end: aggiungiMinuti(`${passo.data}T00:00`, 24 * 60).slice(0, 10), tuttoIlGiorno: true });
+    }
+  }
   return eventi;
 }
 
 /** Trasforma un evento desiderato nel corpo per l'API di Google Calendar. */
 export function corpoGoogle(ev) {
+  if (ev.tuttoIlGiorno) {
+    return {
+      summary: ev.summary,
+      description: ev.description,
+      start: { date: ev.start },
+      end: { date: ev.end },
+      colorId: COLORE,
+      // Niente notifica a mezzanotte: compare nel riepilogo delle 8:00 e non occupa tempo.
+      transparency: 'transparent',
+      reminders: { useDefault: false, overrides: [] },
+      extendedProperties: { private: { [MARCATORE]: '1', herbalifeId: ev.chiave } },
+    };
+  }
   return {
     summary: ev.summary,
     description: ev.description,
     start: { dateTime: ev.start, timeZone: FUSO },
     end: { dateTime: ev.end, timeZone: FUSO },
     colorId: COLORE,
+    transparency: 'opaque',
     reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: PROMEMORIA_MINUTI }] },
     extendedProperties: { private: { [MARCATORE]: '1', herbalifeId: ev.chiave } },
   };
@@ -98,7 +138,7 @@ export function corpoGoogle(ev) {
 
 function inizioEsistente(ev) {
   // Google restituisce "2026-12-11T19:00:00+01:00": basta la parte locale.
-  return (ev.start?.dateTime ?? '').slice(0, 19);
+  return ev.start?.date ?? (ev.start?.dateTime ?? '').slice(0, 19);
 }
 
 /**

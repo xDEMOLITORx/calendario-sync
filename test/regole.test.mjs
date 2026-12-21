@@ -108,3 +108,44 @@ test('differenze: cancella l\'annullato futuro e i doppioni, lascia lo storico p
   assert.deepEqual(d.aggiorna, []);
   assert.deepEqual(d.cancella.sort(), ['g1bis', 'g2']);
 });
+
+test('prossimo passo → evento di tutto il giorno, che non occupa tempo e non suona a mezzanotte', () => {
+  const s = stato([part({ id: 'q', stato: 'invitato', appuntamento: null, prossimoPasso: { testo: 'Follow-up', data: '2026-12-28' } })]);
+  const [ev, ...altri] = eventiDesiderati(s, ADESSO);
+  assert.equal(altri.length, 0);
+  assert.equal(ev.chiave, 'passo:q');
+  assert.equal(ev.summary, '🟠 Da fare: Follow-up · Marco');
+  assert.equal(ev.start, '2026-12-28');
+  assert.equal(ev.end, '2026-12-29');
+  const c = corpoGoogle(ev);
+  assert.deepEqual(c.start, { date: '2026-12-28' });
+  assert.equal(c.transparency, 'transparent');
+  assert.deepEqual(c.reminders.overrides, []);
+});
+
+test('appuntamento e prossimo passo della stessa persona sono due eventi distinti; passi chiusi o vecchi no', () => {
+  const s = stato([
+    part({ prossimoPasso: { testo: 'Conferma appuntamento', data: '2026-12-22' } }),
+    part({ id: 'chiusa', chiusa: 'stop', prossimoPasso: { testo: 'x', data: '2026-12-22' } }),
+    part({ id: 'vecchio', appuntamento: null, prossimoPasso: { testo: 'x', data: '2026-12-01' } }),
+  ]);
+  assert.deepEqual(eventiDesiderati(s, ADESSO).map((e) => e.chiave), ['x1', 'passo:x1']);
+});
+
+test('differenze: il passo spostato a un altro giorno viene aggiornato', () => {
+  const s = stato([part({ id: 'q', appuntamento: null, prossimoPasso: { testo: 'Ricontatto', data: '2026-12-30' } })]);
+  const desiderati = eventiDesiderati(s, ADESSO);
+  const esistenti = [{ id: 'g9', summary: desiderati[0].summary, description: desiderati[0].description, start: { date: '2026-12-28' }, extendedProperties: { private: { herbalifeId: 'passo:q' } } }];
+  const d = differenze(desiderati, esistenti, ADESSO);
+  assert.deepEqual(d.aggiorna.map((a) => a.id), ['g9']);
+  assert.deepEqual(d.cancella, []);
+});
+
+test('prossimo passo con orario → evento di 30 minuti con promemoria 15 minuti prima', () => {
+  const s = stato([part({ id: 'q', appuntamento: null, stato: 'invitato', prossimoPasso: { testo: 'Follow-up', data: '2026-12-28', ora: '18:30' } })]);
+  const [ev] = eventiDesiderati(s, ADESSO);
+  assert.equal(ev.start, '2026-12-28T18:30:00');
+  assert.equal(ev.end, '2026-12-28T19:00:00');
+  assert.equal(ev.tuttoIlGiorno, undefined);
+  assert.deepEqual(corpoGoogle(ev).reminders.overrides, [{ method: 'popup', minutes: 15 }]);
+});

@@ -56,6 +56,7 @@ export async function eventiDelServizio(token, calendario, daISO) {
 export async function applica(token, calendario, { crea, aggiorna, cancella }) {
   const base = `/calendars/${encodeURIComponent(calendario)}/events`;
   for (const ev of crea) await chiama(token, 'POST', base, corpoGoogle(ev));
-  for (const { id, evento } of aggiorna) await chiama(token, 'PATCH', `${base}/${encodeURIComponent(id)}`, corpoGoogle(evento));
+  // PUT sostituisce tutto l'evento: serve quando un passo passa da "tutto il giorno" a un orario.
+  for (const { id, evento } of aggiorna) await chiama(token, 'PUT', `${base}/${encodeURIComponent(id)}`, corpoGoogle(evento));
   for (const id of cancella) await chiama(token, 'DELETE', `${base}/${encodeURIComponent(id)}`);
 }
