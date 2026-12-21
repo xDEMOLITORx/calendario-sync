@@ -15,7 +15,7 @@ export async function tokenAccesso({ clientId, clientSecret, refreshToken }) {
     }),
   });
   const j = await r.json();
-  if (!r.ok) throw new Error(`Google token: ${r.status} ${j.error ?? ''} ${j.error_description ?? ''}`);
+  if (!r.ok) throw new Error(`Google token: errore ${r.status} ${j.error ?? ''}`.trim());
   return j.access_token;
 }
 
@@ -27,7 +27,8 @@ async function chiama(token, metodo, percorso, corpo) {
   });
   if (r.status === 204 || r.status === 410) return null; // 410 = già cancellato
   const j = await r.json();
-  if (!r.ok) throw new Error(`Google ${metodo} ${percorso}: ${r.status} ${j.error?.message ?? ''}`);
+  // Niente percorso né dettagli nel messaggio: i log del repository pubblico non devono mostrare id o dati.
+  if (!r.ok) throw new Error(`Google ${metodo}: errore ${r.status} ${j.error?.status ?? ''}`.trim());
   return j;
 }
 
